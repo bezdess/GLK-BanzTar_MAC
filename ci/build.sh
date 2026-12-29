@@ -25,7 +25,7 @@ for fmt in VST3 AU; do
   if [[ $fmt == AU ]]; then ext=component; folder=Components; fi
   plug="$base/$fmt/GLK-BanzTar.$ext"
   exe="$plug/Contents/MacOS/GLK-BanzTar"
-  lipo -verify_arch arm64 x86_64 "$exe"
+  lipo "$exe" -verify_arch arm64 x86_64
   for arch in arm64 x86_64; do
     xcrun vtool -arch "$arch" -show-build "$exe" | tee macho.txt
     grep -E 'minos 11\.0($|\.0)' macho.txt
