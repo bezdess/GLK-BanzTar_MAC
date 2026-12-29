@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+<title>GLK-BanzTar 0.1.11 | Glinki Audio</title>
+<options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+<domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+<volume-check><allowed-os-versions><os-version min="11.0"/></allowed-os-versions></volume-check>
+<choices-outline><line choice="id-AU"/><line choice="id-VST3"/></choices-outline>
+<choice id="id-AU" title="Audio Unit (AU)" start_selected="true" description="For Logic Pro and AU hosts"><pkg-ref id="audio.glinki.banztar.AU"/></choice>
+<choice id="id-VST3" title="VST3" start_selected="true" description="For VST3 hosts"><pkg-ref id="audio.glinki.banztar.VST3"/></choice>
+<pkg-ref id="audio.glinki.banztar.AU" version="0.1.11">AU.pkg</pkg-ref>
+<pkg-ref id="audio.glinki.banztar.VST3" version="0.1.11">VST3.pkg</pkg-ref>
+</installer-gui-script>
