@@ -27,6 +27,14 @@ jobs:
           sudo apt-get install -y ninja-build libasound2-dev libjack-jackd2-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev libxext-dev libgl1-mesa-dev libcurl4-openssl-dev xvfb xauth
       - name: Build and package
         run: bash ci/build.sh
+      - name: Preserve Universal binaries if packaging fails
+        if: failure() && runner.os == 'macOS'
+        run: tar -C build/BanzTar_artefacts/Release -czf universal.tar.gz VST3 AU
+      - uses: actions/upload-artifact@v4
+        if: failure() && runner.os == 'macOS'
+        with:
+          name: Universal-binaries
+          path: universal.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: GLK-BanzTar-${{ runner.os }}

@@ -34,9 +34,10 @@ for fmt in VST3 AU; do
   codesign --verify --strict --all-architectures "$plug"
   mkdir "payload-$fmt"
   ditto "$plug" "payload-$fmt/GLK-BanzTar.$ext"
-  pkgbuild --analyze --root "payload-$fmt" "meta-$fmt.plist"
-  /usr/libexec/PlistBuddy -c 'Set :0:BundleIsRelocatable false' "meta-$fmt.plist"
+  printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><array/></plist>' > "meta-$fmt.plist"
   pkgbuild --root "payload-$fmt" --component-plist "meta-$fmt.plist" --identifier "audio.glinki.banztar.$fmt" --version 0.1.11 --install-location "/Library/Audio/Plug-Ins/$folder" "packages/$fmt.pkg"
+  pkgutil --payload-files "packages/$fmt.pkg" | tee "files-$fmt.txt"
+  grep -F "GLK-BanzTar.$ext/Contents/MacOS/GLK-BanzTar" "files-$fmt.txt"
 done
 pkg=disk/GLK-BanzTar-0.1.11.pkg
 productbuild --distribution ci/distribution.xml --package-path packages "$pkg"
