@@ -1,44 +1,39 @@
-name: GLK-BanzTar desktop
-on: [push, workflow_dispatch]
+name: Test installed Universal DMG
+on: push
 permissions:
+  actions: read
   contents: read
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, ubuntu-22.04]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+  test:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: juce-framework/JUCE
-          ref: 8.0.15
-          path: JUCE
-          persist-credentials: false
-      - name: Linux dependencies
-        if: runner.os == 'Linux'
+          github-token: ${{ github.token }}
+          run-id: 52514885169
+          name: GLK-BanzTar-macOS
+      - name: Install verified DMG
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ninja-build libasound2-dev libjack-jackd2-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev libxext-dev libgl1-mesa-dev libcurl4-openssl-dev xvfb xauth
-      - name: Build and package
-        run: bash ci/build.sh
-      - name: Preserve Universal binaries if packaging fails
-        if: failure() && runner.os == 'macOS'
-        run: tar -C build/BanzTar_artefacts/Release -czf universal.tar.gz VST3 AU
-      - uses: actions/upload-artifact@v4
-        if: failure() && runner.os == 'macOS'
-        with:
-          name: Universal-binaries
-          path: universal.tar.gz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GLK-BanzTar-${{ runner.os }}
-          path: out/
-          if-no-files-found: error
-      - name: Validate plug-ins
-        run: bash ci/test.sh
+          set -euo pipefail
+          sw_vers
+          echo '0d3168c1cd80fc4d247e00cf1ce3932f41cb43abfaa87b6976f4efb921ec7747  GLK-BanzTar-0.1.11-macOS-Universal.dmg' | shasum -a 256 -c -
+          hdiutil attach *.dmg -readonly -nobrowse -mountpoint "$PWD/vol"
+          sudo installer -pkg "$PWD"/vol/*.pkg -target /
+          for plug in /Library/Audio/Plug-Ins/*/GLK-BanzTar.*; do
+            codesign --verify --strict --all-architectures "$plug"
+            plutil -p "$plug/Contents/Info.plist"
+            file "$plug/Contents/MacOS/GLK-BanzTar"
+          done
+      - name: Test AU
+        run: |
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -a | grep -iE 'Glki|Bzt1|BanzTar' || true
+          auval -v aumu Bzt1 Glki
+      - name: Test VST3
+        if: always()
+        run: |
+          curl -fsSL --retry 3 https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip -o val.zip
+          ditto -x -k val.zip val
+          val/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --validate /Library/Audio/Plug-Ins/VST3/GLK-BanzTar.vst3
