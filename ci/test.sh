@@ -3,8 +3,15 @@ base="$PWD/build/BanzTar_artefacts/Release"
 vst="$base/VST3/GLK-BanzTar.vst3"
 url=https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval
 if [[ $OSTYPE == darwin* ]]; then
- mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
- ditto "$base/AU/GLK-BanzTar.component" "$HOME/Library/Audio/Plug-Ins/Components/GLK-BanzTar.component"
+ if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+   hdiutil attach out/*.dmg -readonly -nobrowse -mountpoint "$PWD/vol"
+   sudo installer -pkg "$PWD"/vol/*.pkg -target /
+   vst="/Library/Audio/Plug-Ins/VST3/GLK-BanzTar.vst3"
+   killall -9 AudioComponentRegistrar || true
+   sleep 3
+ else
+   echo "Install the DMG first to validate AU locally."
+ fi
  for i in {1..10}; do
    auval -a > au.txt
    if grep -q Bzt1 au.txt; then break; fi
