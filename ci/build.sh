@@ -16,7 +16,7 @@ if [[ $OSTYPE != darwin* ]]; then
   ldd "$lib" | tee deps.txt
   if grep 'not found' deps.txt; then exit 1; fi
   objdump -T "$lib" | grep -oE 'GLIBC(X{2})?_[0-9.]+' | sort -Vu | tail -8
-  tar -C "$base/VST3" -czf out/GLK-BanzTar-0.1.11-Linux-x86_64.tar.gz GLK-BanzTar.vst3
+  tar -C "$base/VST3" -czf out/GLK-BanzTar-0.1.12-Linux-x86_64.tar.gz GLK-BanzTar.vst3
   exit 0
 fi
 mkdir packages disk
@@ -35,17 +35,17 @@ for fmt in VST3 AU; do
   mkdir "payload-$fmt"
   ditto "$plug" "payload-$fmt/GLK-BanzTar.$ext"
   printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><array/></plist>' > "meta-$fmt.plist"
-  pkgbuild --root "payload-$fmt" --component-plist "meta-$fmt.plist" --identifier "audio.glinki.banztar.$fmt" --version 0.1.11 --install-location "/Library/Audio/Plug-Ins/$folder" "packages/$fmt.pkg"
+  pkgbuild --root "payload-$fmt" --component-plist "meta-$fmt.plist" --identifier "audio.glinki.banztar.$fmt" --version 0.1.12 --install-location "/Library/Audio/Plug-Ins/$folder" "packages/$fmt.pkg"
   pkgutil --payload-files "packages/$fmt.pkg" | tee "files-$fmt.txt"
   grep -F "GLK-BanzTar.$ext/Contents/MacOS/GLK-BanzTar" "files-$fmt.txt"
 done
-pkg=disk/GLK-BanzTar-0.1.11.pkg
+pkg=disk/GLK-BanzTar-0.1.12.pkg
 productbuild --distribution ci/distribution.xml --package-path packages "$pkg"
 installer -showChoicesXML -pkg "$pkg" -target / > choices.plist
 plutil -p choices.plist
 for fmt in VST3 AU; do
   grep -q "id-$fmt" choices.plist
 done
-dmg=out/GLK-BanzTar-0.1.11-macOS-Universal.dmg
-hdiutil create -srcfolder disk -volname "GLK-BanzTar 0.1.11" -format UDZO "$dmg"
+dmg=out/GLK-BanzTar-0.1.12-macOS-Universal.dmg
+hdiutil create -srcfolder disk -volname "GLK-BanzTar 0.1.12" -format UDZO "$dmg"
 hdiutil verify "$dmg"

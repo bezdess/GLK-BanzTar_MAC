@@ -22,6 +22,7 @@ tanz::Frame Banz::protect(const tanz::Frame& in){
  out.main.l*=gain;out.main.r*=gain;return out;
 }
 void Banz::prepareToPlay(double sr,int block){
+ hostTempo100=0;
  look=std::clamp(roundToInt(.002*sr),1,768);setLatencySamples(look);
  std::fill(delayLine.begin(),delayLine.end(),tanz::Frame{});
  attenuation.fill(0);head=hold=0;sumReduction=reduction=0;recovery=std::exp(-1./(.085*sr));
@@ -120,6 +121,8 @@ void Banz::processBlock(AudioBuffer<float>& buf,MidiBuffer& midi){
  bool hostActive=false;
  if(mode==1)if(auto* ph=getPlayHead())if(auto info=ph->getPosition()){
  hostActive=info->getIsPlaying();go=hostActive&&!hostPaused;bpm=info->getBpm().orFallback(bpm);
+ // Mirror the host for the panel only. Keep the original sequencer clock and fallback.
+ hostTempo100.store(info->getBpm()&&std::isfinite(bpm)&&bpm>0 ? roundToInt(std::clamp(bpm,10.,999.)*100.) : 0,std::memory_order_relaxed);
  if(auto ppq=info->getPpqPosition();ppq&&std::isfinite(*ppq)){start=*ppq*div;positioned=true;}
  }
  const bool enabled=get(SeqEnabled)!=0;

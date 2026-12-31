@@ -59,11 +59,14 @@ public:
    hit(r,[this,index]{p.resolution(index);scaleOpen=false;});
  }
  }
+ int shownTempo=0;
  void timerCallback()override{
  if(!pressed.isEmpty()){repaint(pressed);if(Time::getMillisecondCounterHiRes()-pressedAt>=250.)pressed={};}
  if(scaleOpen&&!Process::isForegroundProcess()){scaleOpen=false;repaint();}
  if(entry.isVisible()&&(!entry.hasKeyboardFocus(true)||!Process::isForegroundProcess()))cancel();
  bool dirty=p.cursor>=0||p.cursor!=mark||p.learn>=0;mark=p.cursor;
+ const int tempo=p.hostTempo100.load(std::memory_order_relaxed);
+ if(tempo!=shownTempo){shownTempo=tempo;if(p.get(Sync)==1)dirty=true;}
  for(auto& a:p.flash)if(a>0){--a;dirty=true;}
  for(int i=0;i<End;i++)if(p.raw[i]&&cache[i]!=p.get(i)){cache[i]=p.get(i);dirty=true;}
  if(p.invalidateEdited())dirty=true;
@@ -153,9 +156,22 @@ public:
  bool mini=radius<20;int r=mini?17:radius;int w=mini?70:76;
  Box v{x-12,y+r-10,24,13};
  if(c>=90&&c<=Master){
- stroke(x-17,y,x+17,y,line,2);float t=x-17+34*val/127.f;stroke(x-17,y,t,y,dim,2);dot(t,y,2.5f,ink);
- titleAt(x,y-18,lastParam==c?String(val):title,57);v={x-20,y-26,40,16};w=54;r=8;
+ r=16;w=52;
+ auto levelArc=[&](float angle,Colour col){
+   Path arc;arc.addCentredArc(x,y,r,r,0,-2.356195f,angle,true);
+   gg->setColour(col);gg->strokePath(arc,PathStrokeType(1.7f,PathStrokeType::curved,PathStrokeType::rounded));
+ };
+ levelArc(2.356195f,line);
+ if(val)levelArc((param->convertTo0to1(float(val))-.5f)*4.71239f,ink);
+ titleAt(x,y-28,title,54,12.f);
+ v={x-12,y-8,24,16};txt(v,String(val),12.4f,ink);
  }else if(c==Bpm){
+ int host=p.hostTempo100.load(std::memory_order_relaxed);
+ if(p.get(Sync)==1&&host>0){
+   String tempo=host%100==0?String(host/100):String(host*.01,host%10?2:1);
+   txt({x-43,y-22,86,30},tempo,tempo.length()>5?25.f:31.f,ink);
+   titleAt(x,y+14,"BPM",65,11.5f);return;
+ }
  v={x-30,y-21,60,27};txt(v,String(val),31,ink);titleAt(x,y+14,"BPM",65,11.5f);r=28;
  }else{
  float a=(param->convertTo0to1(float(val))-.5f)*4.71239f;
@@ -249,7 +265,7 @@ public:
  btn({1036,22,40,31},"",false,[this]{p.light=!p.light;});dot(1056,37,7,ink);if(!light)dot(1059,35,6,well);else for(int j=0;j<8;j++){float a=j*.785398f;stroke(1056+9*std::cos(a),37+9*std::sin(a),1056+11*std::cos(a),37+11*std::sin(a),ink,1.3f);}
  titleAt(811,37,String(names[track])+(action?"   /   SELECT":"   /   TRIGGER"),148,12);
  
- for(int j=0;j<=16;j++)knob(56+j*62,113,90+j,j==16?"MAIN":names[j]);
+ for(int j=0;j<=16;j++)knob(56+j*62,108,90+j,j==16?"MAIN":names[j]);
  if(track>=14){
  const auto& ids=knobs[track];
  titleAt(552,165,String(names[track])+"   /   SYNTH",230,16);
@@ -301,8 +317,13 @@ public:
  knob(1033,180,Bpm,"BPM");
  const bool enabled=p.get(SeqEnabled)!=0;
  btn({991,219,85,34},enabled?"SEQ ON":"SEQ OFF",enabled,[this]{p.hostPaused=0;flip(SeqEnabled);});
- btn({991,263,85,34},enabled&&p.cursor>=0?"    STOP":"    PLAY",enabled,[this]{if(!p.get(SeqEnabled))return;if(p.get(Sync)==1){if(p.hostPlaying)p.hostPaused=!p.hostPaused;}else if(p.get(Sync)==0)p.play=!p.play;});
- if(enabled&&p.cursor>=0)fill({1007,276,9,9},Colours::white);else{Path arrow;arrow.addTriangle(1007,275,1015,280,1007,285);g.setColour(enabled?Colours::white:dim);g.fillPath(arrow);}
+ const bool stopping=enabled&&p.cursor>=0;
+ const Box transport{991,263,85,34};
+ btn(transport,"",enabled,[this]{if(!p.get(SeqEnabled))return;if(p.get(Sync)==1){if(p.hostPlaying)p.hostPaused=!p.hostPaused;}else if(p.get(Sync)==0)p.play=!p.play;});
+ auto fg=enabled?Colours::white:dim;
+ if(stopping)fill({1009,276,8,8},fg,1);
+ else{Path arrow;arrow.addTriangle(1009,275,1018,280,1009,285);g.setColour(fg);g.fillPath(arrow);}
+ txt({1022,263,38,34},stopping?"STOP":"PLAY",12.4f,fg);
  btn({991,307,85,34},"SHUFFLE",p.get(Swing)>0,[this]{page=0;focus=Swing;});
  btn({991,351,85,34},"SELECT",action==1,[this]{action=action==1?0:1;});
  btn({991,396,85,34},"SHIFT",shift,[this]{shift=!shift;});

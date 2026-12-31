@@ -46,6 +46,7 @@ public:
  std::unique_ptr<Pattern[]> bank{new Pattern[144]};
  AT kit{0},pat{0},part{0},both{0},mute{0},solo{0},width{1104},keyboard{0},light{0},chainSize{0},chain[16]{},mapping[16]{},learn{-1};
  AT hostPaused{0},hostPlaying{0};
+ AT hostTempo100{0};
  AT play{0},rec{0},automation{0},cursor{-1},fire[16]{},rolling{0},flash[16]{},pos[16]{},reset{0},drumChannel{3},target{0};
  Lane& lane(int i){return bank[pat].lane[part][i];}
  static String title(int);

@@ -19,8 +19,13 @@ int transport(){
  events.clear();clock.pos.setIsPlaying(playing);clock.pos.setPpqPosition(ppq);a->processBlock(block,events);
  };
  run(false,0);if(a->cursor!=-1||!events.isEmpty())return 43;
+ const int internalTempo=a->get(Bpm);
+ clock.pos.setBpm(123.45);run(false,0);
+ if(a->hostTempo100!=12345||a->get(Bpm)!=internalTempo)return 141;
+ clock.pos.setBpm(120.);
  run(true,-.25);if(a->cursor!=-1||!events.isEmpty())return 56;
  run(true,0);if(a->cursor!=0||events.isEmpty())return 44;
+ if(a->hostTempo100!=12000||a->get(Bpm)!=internalTempo)return 142;
  if(a->getLatencySamples()!=96||!a->get(SeqEnabled))return 57;
  double gain=20*std::log10(a->e.masterCurrent/.125);
  if(std::abs(gain-15.)>.0001)return 45;

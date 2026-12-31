@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(BanzTar VERSION 0.1.11 LANGUAGES C CXX)
+project(BanzTar VERSION 0.1.12 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/JUCE" CACHE PATH "JUCE source")
